@@ -1,3 +1,5 @@
+import { encodeSource } from '../../../../src/domainql';
+import { mapNames } from '../introspection/domainql';
 import ts from 'typescript';
 import type { IntrospectionQuery } from 'graphql';
 import { buildSchema, buildClientSchema } from 'graphql';
@@ -33,10 +35,12 @@ export function loadFromSDL(config: LoadFromSDLConfig): SchemaLoader {
           ...introspection,
           name: config.name,
         },
-        schema: buildClientSchema(introspection, { assumeValid: !!config.assumeValid }),
+        schema: buildClientSchema(mapNames(introspection, true), {
+          assumeValid: !!config.assumeValid,
+        }),
       };
     } else {
-      const schema = buildSchema(data, {
+      const schema = buildSchema(encodeSource(data), {
         assumeValid: !!config.assumeValid,
         assumeValidSDL: !!config.assumeValid,
       });
@@ -45,7 +49,7 @@ export function loadFromSDL(config: LoadFromSDLConfig): SchemaLoader {
         throw new CombinedError({ graphQLErrors: queryResult.errors as any[] });
       } else if (queryResult.data) {
         const introspection = {
-          ...(queryResult.data as unknown as IntrospectionQuery),
+          ...mapNames(queryResult.data as unknown as IntrospectionQuery),
           name: config.name,
         };
         return { introspection, schema };

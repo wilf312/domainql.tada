@@ -1,3 +1,31 @@
+# DomainQL for gql.tada
+
+This fork supports [DomainQL identifiers](https://github.com/wilf312/domainql-spec)
+in executable documents, type inference, and local SDL type generation.
+Generate the usual introspection types from the SDL and use the existing API.
+
+```ts
+const document = graphql(`
+  query 照会($番号: String!) {
+    注文(番号: $番号) {
+      客户
+      상태
+    }
+  }
+`);
+type Response = ResultOf<typeof document>;
+type Variables = VariablesOf<typeof document>;
+```
+
+The returned document preserves the original spelling. Use a DomainQL-capable
+server for execution. The internal GraphQL.js schema uses ASCII names during
+validation. Third-party editor plugins and remote GraphQL services may still
+reject CJK names. Regenerate the tokenizer types with
+`python3 scripts/domainql.py` after installing dependencies, with
+`domainql-spec` checked out alongside this repository.
+
+## Upstream documentation
+
 <div align="center">
   <h2>gql.tada 🪄</h2>
   <strong>Magical GraphQL query engine for TypeScript</strong>

@@ -221,3 +221,10 @@ describe('scanImports', () => {
     expect(scanImports('type Query { a: Int }').hasDefinitions).toBe(true);
   });
 });
+
+it('maps CJK operations and fragment references', () => {
+  const output = run('query 注文 { 고객 { ...詳細 } } fragment 詳細 on 客户 { 名前 }');
+  expect(output.diagnostics).toEqual([]);
+  expect(output.text).toContain('注文');
+  expect(output.text).toContain('詳細');
+});

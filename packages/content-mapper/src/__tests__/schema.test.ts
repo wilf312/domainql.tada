@@ -8,6 +8,7 @@ import { loadFromSDL, minifyIntrospection, outputIntrospectionFile } from '@gql.
 import {
   SchemaDiagnosticCode,
   buildSchemaFromIntrospection,
+  buildSchemaFromSDL,
   isSchemaDocument,
   transformIntrospection,
   transformSchema,
@@ -211,4 +212,24 @@ describe('validateDocument', () => {
   it('leaves syntax errors to the document transform', () => {
     expect(locate('query Todos { todos { id }\n')).toEqual([]);
   });
+});
+
+it('emits DomainQL names from Kotlin-style SDL', () => {
+  const content =
+    'type Query { 注文(番号: String!): 受注! } type 受注 { 客户: String! 상태: 状態! } enum 状態 { 発送済 }';
+  const output = transformSchema(content);
+  expect(output.diagnostics).toEqual([]);
+  for (const value of ['注文', '受注', '客户', '상태', '発送済'])
+    expect(output.text).toContain(value);
+  expect(output.text).not.toContain('DQLx_');
+});
+
+it('validates CJK fields at the original UTF-16 offsets', () => {
+  const { schema } = buildSchemaFromSDL('type Query { 注文: String }');
+  const source = 'query 照会 { 注文 未知 }';
+  const errors = validateDocument(source, schema!);
+  expect(errors).toHaveLength(1);
+  expect(errors[0].messageText).toContain('未知');
+  expect(errors[0].start).toBe(source.indexOf('未知'));
+  expect(errors[0].length).toBe(2);
 });
