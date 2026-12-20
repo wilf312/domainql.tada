@@ -15,6 +15,7 @@ on:
 jobs:
   site:
     name: Site
+    if: github.repository == '0no-co/gql.tada'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
