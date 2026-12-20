@@ -2,9 +2,13 @@
 
 This fork supports [DomainQL identifiers](https://github.com/wilf312/domainql-spec)
 in executable documents, type inference, and local SDL type generation.
-Generate the usual introspection types from the SDL and use the existing API.
+Install [domainql.tada](https://www.npmjs.com/package/domainql.tada) with
+`npm install domainql.tada typescript`. See the [package guide](release/README.md)
+for generating TypeScript types from SDL.
 
 ```ts
+import { graphql, type ResultOf, type VariablesOf } from 'domainql.tada';
+
 const document = graphql(`
   query 照会($番号: String!) {
     注文(番号: $番号) {
@@ -23,6 +27,20 @@ validation. Third-party editor plugins and remote GraphQL services may still
 reject CJK names. Regenerate the tokenizer types with
 `python3 scripts/domainql.py` after installing dependencies, with
 `domainql-spec` checked out alongside this repository.
+
+## Building the npm package
+
+The monorepo retains the upstream workspace names. Build the release from
+the root with the following commands. Only the staged directory is intended
+for DomainQL distribution.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @gql.tada/internal run build
+pnpm run build
+node scripts/package-domainql.mjs
+(cd release && npm pack --dry-run)
+```
 
 ## Upstream documentation
 
