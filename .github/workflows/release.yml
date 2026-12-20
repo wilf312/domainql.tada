@@ -5,6 +5,7 @@ on:
       - main
 jobs:
   release:
+    if: github.repository == '0no-co/gql.tada'
     name: Release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
