@@ -1,5 +1,6 @@
 import type { DocumentNode, DefinitionNode, Location } from '@0no-co/graphql.web';
-import { Kind, parse as _parse } from '@0no-co/graphql.web';
+import { parseDomainQL as _parse } from './domainql';
+import { Kind } from '@0no-co/graphql.web';
 
 import type {
   IntrospectionLikeInput,

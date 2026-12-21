@@ -1,3 +1,5 @@
+import { encodeSource, decodeName, originalOffset } from '../../../src/domainql';
+import { mapNames } from '../../internal/src/introspection/domainql';
 import { createHash } from 'node:crypto';
 import type { DocumentNode, GraphQLError, GraphQLSchema, IntrospectionQuery } from 'graphql';
 import {
@@ -67,15 +69,17 @@ const locate = (
     // Name tokens are more precise than whole definitions
     const target =
       'name' in node && node.name && (node as any).name.loc ? (node as any).name : node;
-    return { start: target.loc.start, length: target.loc.end - target.loc.start };
+    const start = originalOffset(content, target.loc.start);
+    return { start, length: originalOffset(content, target.loc.end) - start };
   } else if (graphQLError.positions && graphQLError.positions.length) {
-    return { start: Math.min(graphQLError.positions[0], content.length), length: 0 };
+    return { start: originalOffset(content, graphQLError.positions[0]), length: 0 };
   }
   // `buildASTSchema` joins SDL validation errors without locations, e.g. `Unknown type "Foo".`
   const quoted = /"([_A-Za-z][_0-9A-Za-z]*)"/.exec(error.message);
   if (quoted) {
-    const match = new RegExp(`\\b${quoted[1]}\\b`).exec(content);
-    if (match) return { start: match.index, length: quoted[1].length };
+    const match = new RegExp(`\\b${quoted[1]}\\b`).exec(encodeSource(content));
+    if (match)
+      return { start: originalOffset(content, match.index), length: decodeName(quoted[1]).length };
   }
   return { start: 0, length: 0 };
 };
@@ -85,7 +89,7 @@ const toDiagnostics = (content: string, error: unknown, code: number): MapperDia
   return errors.flatMap((error) =>
     // SDL validation reports all errors joined into one message
     `${error.message}`.split('\n\n').map((messageText) => ({
-      messageText,
+      messageText: messageText.replace(/[_A-Za-z][_0-9A-Za-z]*/g, decodeName),
       ...locate(content, messageText === error.message ? error : new Error(messageText)),
       code,
     }))
@@ -98,7 +102,7 @@ export const buildSchemaFromSDL = (content: string): BuiltSchema => {
   let built = schemaCache.get(key);
   if (built) return built;
   try {
-    const schema = buildASTSchema(parse(content));
+    const schema = buildASTSchema(parse(encodeSource(content)));
     const errors = validateSchema(schema);
     built = errors.length
       ? {
@@ -159,7 +163,10 @@ export const buildSchemaFromIntrospection = (content: string): BuiltSchema => {
     });
   }
   try {
-    return cacheSchema(key, { schema: buildClientSchema(introspection), diagnostics: [] });
+    return cacheSchema(key, {
+      schema: buildClientSchema(mapNames(introspection, true)),
+      diagnostics: [],
+    });
   } catch (error: any) {
     return cacheSchema(key, {
       schema: null,
@@ -183,7 +190,7 @@ export const buildSchemaFromFile = (format: 'sdl' | 'json', content: string): Bu
 export const isSchemaDocument = (content: string): boolean => {
   let document: DocumentNode;
   try {
-    document = parse(content, { noLocation: true });
+    document = parse(encodeSource(content), { noLocation: true });
   } catch {
     return false;
   }
@@ -232,7 +239,7 @@ export const transformSchema = (
       diagnostics: toDiagnostics(content, result.errors || [], SchemaDiagnosticCode.SchemaError),
     };
   }
-  return emitIntrospection(result.data as unknown as IntrospectionQuery, options);
+  return emitIntrospection(mapNames(result.data as unknown as IntrospectionQuery), options);
 };
 
 const emitIntrospection = (
@@ -296,7 +303,7 @@ const DOCUMENT_RULES = specifiedRules.filter(
 export const validateDocument = (content: string, schema: GraphQLSchema): MapperDiagnostic[] => {
   let document: DocumentNode;
   try {
-    document = parse(content);
+    document = parse(encodeSource(content));
   } catch {
     // Syntax errors are reported by the document transform
     return [];

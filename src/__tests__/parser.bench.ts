@@ -5,6 +5,7 @@ describe('Document', () => {
   (() => {
     const virtualHost = ts.createVirtualHost({
       ...ts.readVirtualModule('@0no-co/graphql.web'),
+      'domainql.generated.ts': ts.readFileFromRoot('src/domainql.generated.ts'),
       'tokenizer.ts': ts.readFileFromRoot('src/tokenizer.ts'),
       'parser.ts': ts.readFileFromRoot('src/parser.ts'),
       'index.ts': `
@@ -28,6 +29,7 @@ describe('Document', () => {
     const virtualHost = ts.createVirtualHost({
       ...ts.readVirtualModule('@0no-co/graphql.web'),
       'kitchensinkQuery.ts': ts.readFileFromRoot('src/__tests__/fixtures/kitchensinkQuery.ts'),
+      'domainql.generated.ts': ts.readFileFromRoot('src/domainql.generated.ts'),
       'tokenizer.ts': ts.readFileFromRoot('src/tokenizer.ts'),
       'parser.ts': ts.readFileFromRoot('src/parser.ts'),
       'index.ts': `

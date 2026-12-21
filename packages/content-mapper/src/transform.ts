@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { parse } from '@0no-co/graphql.web';
+import { parseDomainQL, originalOffset, name as namePattern } from '../../../src/domainql';
 
 import { SpanMapFeature, SpanMapKind } from './protocol';
 import type { MapperDiagnostic, SpanMapping, TransformResult } from './protocol';
@@ -64,8 +64,8 @@ const RESERVED_WORDS = new Set(
 );
 
 // `# import "./file.graphql"` (graphql-tag/loader) or `# import A, B from "./file.graphql"` (graphql-import)
-const importRe = /^\s*import\s+(?:([\w\s,*]+?)\s+from\s+)?(["'])([^"'\n]+)\2/d;
-const nameRe = /[_A-Za-z][_0-9A-Za-z]*/y;
+const importRe = /^\s*import\s+(?:([^"'\r\n]+?)\s+from\s+)?(["'])([^"'\n]+)\2/d;
+const nameRe = new RegExp(namePattern.source, 'uy');
 
 const scan = (input: string): Scan => {
   const definitions: Definition[] = [];
@@ -107,7 +107,7 @@ const scan = (input: string): Scan => {
         let names: Token[] | null = null;
         if (match[1] && match[1].trim() !== '*') {
           names = [];
-          const nameListRe = /[_A-Za-z][_0-9A-Za-z]*/g;
+          const nameListRe = new RegExp(namePattern.source, 'ug');
           let name: RegExpExecArray | null;
           while ((name = nameListRe.exec(match[1])))
             names.push({ value: name[0], start: offset + listStart + name.index });
@@ -307,13 +307,13 @@ export const transform = (content: string, options: TransformOptions): Transform
   // Comment-only documents are valid here, but rejected by `parse`
   if (!hasTypeSystem && /[^\s,\ufeff]/.test(content.replace(/#[^\n\r]*/g, ''))) {
     try {
-      parse(content, { noLocation: true });
+      parseDomainQL(content);
     } catch (error: any) {
       const message = `${(error && error.message) || error}`;
       const match = /^(.*?) at (\d+) in (\w+)$/.exec(message);
       diagnostics.push({
         messageText: match ? `${match[1]} (expected ${match[3]})` : message,
-        start: match ? Math.min(+match[2], content.length) : 0,
+        start: match ? originalOffset(content, +match[2]) : 0,
         length: 0,
         code: DiagnosticCode.SyntaxError,
       });

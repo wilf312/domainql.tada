@@ -1,3 +1,4 @@
+import type { IsStart, IsLater, IsPair } from './domainql.generated';
 export const enum Token {
   Name,
   Var,
@@ -83,14 +84,51 @@ type skipString<In> = In extends `${infer Hd}${'"'}${infer In}`
     : In
   : In;
 
+type nameStart<C extends string> = C extends letter | '_' ? true : IsStart<C>;
+type nameUnit<C extends string, Prev extends string> = Prev extends ''
+  ? nameStart<C>
+  : C extends digit
+    ? true
+    : IsLater<C> extends true
+      ? true
+      : nameStart<C>;
+
 type takeNameLiteralRec<
-  PrevMatch extends string,
+  Prev extends string,
   In extends string,
-> = In extends `${infer Match}${infer Out}`
-  ? Match extends letter | digit | '_'
-    ? takeNameLiteralRec<`${PrevMatch}${Match}`, Out>
-    : _match<PrevMatch, In>
-  : _match<PrevMatch, In>;
+> = In extends `${infer C}${infer Rest}`
+  ? nameUnit<C, Prev> extends true
+    ? takeNameLiteralRec<`${Prev}${C}`, Rest>
+    : Rest extends `${infer Low}${infer Tail}`
+      ? IsPair<C, Low> extends true
+        ? takeNameLiteralRec<`${Prev}${C}${Low}`, Tail>
+        : _match<Prev, In>
+      : _match<Prev, In>
+  : _match<Prev, In>;
+
+type takeName<
+  In extends string,
+  Out extends TokenNode[],
+  K extends Token.Name | Token.Var | Token.Directive,
+> =
+  takeNameLiteralRec<'', In> extends _match<infer Match, infer Tail>
+    ? Match extends ''
+      ? void
+      : _state<
+          Tail,
+          [
+            ...Out,
+            K extends Token.Name
+              ? NameTokenNode<Match>
+              : K extends Token.Var
+                ? VarTokenNode<Match>
+                : DirectiveTokenNode<Match>,
+          ]
+        >
+    : void;
+
+type afterNumber<In extends string, Out extends TokenNode[]> =
+  takeNameLiteralRec<'', In> extends _match<'', string> ? _state<In, Out> : void;
 
 export interface VarTokenNode<Name extends string = string> {
   kind: Token.Var;
@@ -148,28 +186,20 @@ type tokenizeStep<State> =
                     ? _state<In, [...Out, Token.Spread]>
                     : void
                   : Char extends '$'
-                    ? takeNameLiteralRec<'', Rest> extends _match<infer Match, infer In>
-                      ? _state<In, [...Out, VarTokenNode<Match>]>
-                      : void
+                    ? takeName<Rest, Out, Token.Var>
                     : Char extends '@'
-                      ? takeNameLiteralRec<'', Rest> extends _match<infer Match, infer In>
-                        ? _state<In, [...Out, DirectiveTokenNode<Match>]>
-                        : void
+                      ? takeName<Rest, Out, Token.Directive>
                       : Char extends '-' | digit
                         ? In extends `-${digit}${infer In}`
                           ? skipFloat<skipDigits<In>> extends `${infer In}`
-                            ? _state<In, [...Out, Token.Float]>
-                            : _state<skipDigits<In>, [...Out, Token.Integer]>
+                            ? afterNumber<In, [...Out, Token.Float]>
+                            : afterNumber<skipDigits<In>, [...Out, Token.Integer]>
                           : In extends `${digit}${infer In}`
                             ? skipFloat<skipDigits<In>> extends `${infer In}`
-                              ? _state<In, [...Out, Token.Float]>
-                              : _state<skipDigits<In>, [...Out, Token.Integer]>
+                              ? afterNumber<In, [...Out, Token.Float]>
+                              : afterNumber<skipDigits<In>, [...Out, Token.Integer]>
                             : void
-                        : Char extends letter | '_'
-                          ? takeNameLiteralRec<Char, Rest> extends _match<infer Match, infer In>
-                            ? _state<In, [...Out, NameTokenNode<Match>]>
-                            : void
-                          : void
+                        : takeName<In, Out, Token.Name>
           : void
       : void;
 

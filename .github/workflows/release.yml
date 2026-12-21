@@ -5,6 +5,7 @@ on:
       - main
 jobs:
   release:
+    if: github.repository == '0no-co/gql.tada'
     name: Release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -52,7 +53,7 @@ jobs:
   publish:
     name: Publish
     needs: release
-    if: needs.release.outputs.has_changesets == 'false' && needs.release.outputs.has_unpublished_packages == 'true'
+    if: github.repository == '0no-co/gql.tada' && needs.release.outputs.has_changesets == 'false' && needs.release.outputs.has_unpublished_packages == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:

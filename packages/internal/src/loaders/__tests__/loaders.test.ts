@@ -149,3 +149,13 @@ describe('loadRef', () => {
     }
   }, 30_000);
 });
+
+it('loads DomainQL SDL into introspection without changing descriptions', async () => {
+  const file = await makeSchemaFile(
+    'type Query { 注文: 受注! } type 受注 { 客户: String 상태: String }'
+  );
+  const result = await loadFromSDL({ file }).load();
+  const text = JSON.stringify(result.introspection);
+  for (const field of ['注文', '受注', '客户', '상태']) expect(text).toContain(field);
+  expect(text).not.toContain('DQLx_');
+});

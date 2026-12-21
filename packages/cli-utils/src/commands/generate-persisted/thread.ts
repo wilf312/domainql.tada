@@ -1,5 +1,6 @@
 import ts from 'typescript';
-import { Kind, parse, print } from '@0no-co/graphql.web';
+import { parseDomainQL as parse } from '../../../../../src/domainql';
+import { Kind, print } from '@0no-co/graphql.web';
 
 import type { FragmentDefinitionNode } from '@0no-co/graphql.web';
 import type { GraphQLSPConfig } from '@gql.tada/internal';

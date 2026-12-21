@@ -1,0 +1,56 @@
+{
+  "name": "domainql.tada",
+  "version": "0.1.0",
+  "description": "Typed DomainQL queries and SDL type generation for Japanese, Chinese and Korean identifiers",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wilf312/domainql.tada.git"
+  },
+  "keywords": [
+    "domainql",
+    "graphql",
+    "typescript",
+    "cjk"
+  ],
+  "main": "./dist/gql-tada.js",
+  "module": "./dist/gql-tada.mjs",
+  "types": "./dist/gql-tada.d.ts",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE.md",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/gql-tada.d.ts",
+      "import": "./dist/gql-tada.mjs",
+      "require": "./dist/gql-tada.js"
+    },
+    "./testing": {
+      "types": "./dist/gql-tada-testing.d.ts",
+      "import": "./dist/gql-tada-testing.mjs",
+      "require": "./dist/gql-tada-testing.js"
+    },
+    "./internal": {
+      "types": "./dist/gql-tada-internal.d.ts",
+      "import": "./dist/gql-tada-internal.mjs",
+      "require": "./dist/gql-tada-internal.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@0no-co/graphql.web": "1.3.2",
+    "graphql": "^16.9.0",
+    "jsonc-parser": "^3.3.1",
+    "type-fest": "^4.10.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3 || ^6 || ^7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
